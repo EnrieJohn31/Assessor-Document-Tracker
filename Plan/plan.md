@@ -16,9 +16,9 @@ Build one shared tracker on the municipal local area network (LAN). Staff use a 
 
 ### Current build scope
 
-Build the **core tracker as a modular monolith**. Deploy one Laravel application and one PostgreSQL database per municipality. Keep business rules in modules with clear responsibilities so future releases can add capabilities without duplicating custody logic.
+Build the **core tracker as a modular monolith**. Deploy one Laravel application and one MySQL 8.4 LTS database per municipality. Keep business rules in modules with clear responsibilities so future releases can add capabilities without duplicating custody logic.
 
-**Hosting decision.** Municipal IT will manage the tracker as one Docker Compose project in Docker Desktop on a dedicated Windows computer. Staff use a browser. Section 5 defines the services, storage and restart procedure.
+**Hosting decision.** Municipal IT will manage the tracker as one Docker Compose project in Docker Desktop on a dedicated Windows computer. Staff use a browser. Section 5 defines the services, storage and restart procedure. MySQL 8.4 LTS replaces the PostgreSQL configuration in the client’s Revision 2 infrastructure diagram.
 
 | Release | Included work |
 | --- | --- |
@@ -67,14 +67,14 @@ flowchart TD
     E --> N
     subgraph Host["Windows PC with Docker Desktop and WSL 2"]
         N["Nginx with separate LAN and receipt entry points"] --> G["Laravel 13 with PHP-FPM"]
-        G --> H["PostgreSQL on private Compose network"]
+        G --> H["MySQL on private Compose network"]
         W["Queue worker and scheduler"] --> H
-        H --> V["Persistent PostgreSQL volume"]
+        H --> V["Persistent MySQL volume"]
     end
     H -->|Scheduled database backup| I["Encrypted separate storage and off-site copy"]
 ```
 
-- **IT** reserves a server address and stable LGU-controlled hostname before label printing. Configure split DNS, trusted certificates and HTTPS on port 443. The same hostname resolves to the internal server on approved networks and to the public reverse proxy externally. Keep PostgreSQL inaccessible to workstations.
+- **IT** reserves a server address and stable LGU-controlled hostname before label printing. Configure split DNS, trusted certificates and HTTPS on port 443. The same hostname resolves to the internal server on approved networks and to the public reverse proxy externally. Keep MySQL inaccessible to workstations.
 - **Public boundary.** Forward only GET and POST for `/q/{random-token}` to the same application. Use a publicly trusted certificate. Block all other public routes, including sign-in, dashboard, search, admin and API. Never redirect external requests to staff pages or expose staff data through the proxy. Rate-limit and audit every attempt without recording raw tokens or credentials.
 - **Labels.** Encode only a stable URL such as `https://tracker.cortes.example/q/{random-token}`. Print the tracking number below it. Put the QR at the bottom of LGU-prepared documents and on stickers for letters logged on arrival. Reprints preserve the identifier. Use no personal data or credentials in the code.
 - **Internal lookup.** After login and authorization, staff on the LAN can open the full record. Apply the same office access check to direct links, counts, search, history and QR lookup. A QR alone never grants staff privileges.
@@ -164,7 +164,7 @@ This project decision supersedes the Blade page design on page 7 of the client P
 | QR and receipts | Label rendering, QR lookup, public confirmations and signed proof | Validate the receipt and call Routing to complete the current external transfer. |
 | Audit | Append-only document events and administrator audit records | Record attributed actions and return authorized timelines. |
 
-**Write boundaries.** Each module provides application actions and queries. Other modules call those interfaces instead of writing its tables directly. Routing coordinates changes to the current document, transfer, receipt when applicable, and history in one PostgreSQL transaction. A failure anywhere rolls back the whole operation. Keep the current document row for fast lookup and the event ledger for accountability. Append a correction with the reason and actor when a past entry needs clarification.
+**Write boundaries.** Each module provides application actions and queries. Other modules call those interfaces instead of writing its tables directly. Routing coordinates changes to the current document, transfer, receipt when applicable, and history in one InnoDB transaction. A failure anywhere rolls back the whole operation. Keep the current document row for fast lookup and the event ledger for accountability. Append a correction with the reason and actor when a past entry needs clarification.
 
 **Example extension.** When committee routing starts, Directory resolves eligible BAC members and Routing checks the sender’s authority and applies the existing transfer rules. The committee screen reads the same timeline. A committee handoff must keep the tracking number, due date and custody history.
 
@@ -218,19 +218,19 @@ Ship a versioned `compose.yaml` with a consistent project name, `cortes-tracker`
 | Compose service | Responsibility | Exposure |
 | --- | --- | --- |
 | `web` | Nginx serves Laravel’s `public/` directory and forwards PHP requests to the app. | Publish only the required web listeners. Keep the receipt proxy restricted to section 2’s QR path, including when requests arrive from outside via the same host. |
-| `app` | Laravel 13 on PHP 8.4 with PHP-FPM and PostgreSQL PDO. | Internal connection from Nginx. Disable debug mode and keep secrets outside the image, repository and web root. |
-| `db` | PostgreSQL stores accounts, documents, receipts and history. | Private network only. No published database port. |
+| `app` | Laravel 13 on PHP 8.4 with PHP-FPM and the MySQL PDO driver. | Internal connection from Nginx. Disable debug mode and keep secrets outside the image, repository and web root. |
+| `db` | MySQL 8.4 LTS stores accounts, documents, receipts and history. | Private network only. No published database port. |
 | `worker` | Process queued jobs from the database. | No published ports. |
 | `scheduler` | Run one instance of Laravel’s scheduled tasks. | No published ports. |
 
-Laravel connects to `db:5432` by [Compose service name](https://docs.docker.com/compose/how-tos/networking/). This replaces the client diagram’s loopback address because the database runs in its own container. Preserve the same privacy requirement. Only the application services that need database access join that private network. Verify the [Laravel deployment requirements](https://laravel.com/docs/13.x/deployment#server-requirements) in the release image.
+Laravel connects to `db:3306` by [Compose service name](https://docs.docker.com/compose/how-tos/networking/). This replaces the client diagram’s loopback address because the database runs in its own container. Preserve the same privacy requirement. Only the application services that need database access join that private network. Verify the [Laravel deployment requirements](https://laravel.com/docs/13.x/deployment#server-requirements) in the release image.
 
 ### Storage and routine operation
 
-- **Persistent data.** Pre-create a named volume for PostgreSQL and declare it [external to the Compose project](https://docs.docker.com/reference/compose-file/volumes/#external). Mount it at the data directory for the pinned PostgreSQL image version. Use a separate volume for any durable application files. External volumes still reside on the host and can be lost with it. Keep independent backups as described in section 6.
+- **Persistent data.** Pre-create a named volume for MySQL and declare it [external to the Compose project](https://docs.docker.com/reference/compose-file/volumes/#external). Mount it at the data directory for the MySQL image (`/var/lib/mysql`). Use a separate volume for any durable application files. External volumes still reside on the host and can be lost with it. Keep independent backups as described in section 6.
 - **Routine restart.** Enable [Docker Desktop startup at Windows sign-in](https://docs.docker.com/desktop/settings-and-maintenance/settings/) for the designated IT-managed Windows profile. Use [restart policies](https://docs.docker.com/engine/containers/start-containers-automatically/) and health checks for long-running services. After a reboot, the operator signs in with the deployment profile, checks all five services, verifies a staff lookup and tests a QR before announcing availability. Lock the workstation and keep that session active. Do not assume unattended recovery before sign-in.
 - **Availability.** Disable automatic sleep while hosting, provide a UPS and schedule Windows and Docker updates with IT. A host or disk failure interrupts the entire tracker. Use the paper procedure in section 2. Assign an operator and backup operator for recovery and document how they access the deployment securely.
-- **Updates.** Take a verified backup first. Recreate services using the tested release, retaining the same volumes. Run migrations once, check record counts and confirm an existing QR still resolves. Treat PostgreSQL major-version changes as planned database migrations. Exclude volume deletion, factory reset and data cleanup from routine updates.
+- **Updates.** Take a verified backup first. Recreate services using the tested release, retaining the same volumes. Run migrations once, check record counts and confirm an existing QR still resolves. Treat MySQL major-version changes as planned database migrations. Exclude volume deletion, factory reset and data cleanup from routine updates.
 
 ### Operations and scaling
 
@@ -243,7 +243,7 @@ Laravel connects to `db:5432` by [Compose service name](https://docs.docker.com/
 
 Use Laravel Fortify within Identity for authentication actions, with the existing React and Inertia screens. Configure only the flows below and verify that no default route bypasses the temporary-password or office-access checks.
 
-1. Use Laravel’s session guard with the PostgreSQL `users` provider. Disable self-registration, email reset links and persistent “remember me” sessions. Usernames follow one agreed format, are unique ignoring case and never pass to another person after retirement.
+1. Use Laravel’s session guard with the MySQL-backed `users` provider. Disable self-registration, email reset links and persistent “remember me” sessions. Usernames follow one agreed format, are unique ignoring case and never pass to another person after retirement.
 2. Require at least 10 characters and reject common passwords using a local list. Use Laravel’s `Hash` facade with Argon2id or bcrypt if unavailable. Rehash at sign-in when cost settings change. Map the authentication model to `password_hash`. Never log, export or email passwords. Keep plaintext out of storage, backups, sessions, debug output and telemetry.
 3. For creation and authorized admin resets, generate a random temporary password, display it once and store only its hash. Set `must_change_password` until the user chooses a new password. Users who forget passwords contact their Office Admin or System Admin. Audit every reset with the actor, target and time.
 4. Throttle by username and device address. After **5 failed attempts**, lock for **15 minutes** and show the lock to the Office Admin. Audit every lock and unlock, including expiration and manual unlock.
@@ -275,7 +275,7 @@ flowchart TD
 ```
 
 - **Logging** uses a separate creation action. Atomically initialize and increment the Manila-year counter in the same transaction as the new document and first event. Use one LGU-wide series in the format `CORTES-YYYY-NNNNNN`, enforce uniqueness and use a unique submission key to make retries safe. A printer failure should only require reprinting.
-- **Routing** goes through a single service called by the staff controllers and the public receipt page. Inside a [database transaction](https://laravel.com/docs/13.x/database#database-transactions), use [row locking](https://laravel.com/docs/13.x/queries#pessimistic-locking) and recheck the submitted version, office and transfer ID. Enforce one unresolved transfer per document with a partial unique index. If two people try to receive or recall simultaneously, commit only the first valid action.
+- **Routing** goes through a single service called by the staff controllers and the public receipt page. Inside a [database transaction](https://laravel.com/docs/13.x/database#database-transactions), use [row locking](https://laravel.com/docs/13.x/queries#pessimistic-locking) and recheck the submitted version, office and transfer ID. In MySQL, enforce one unresolved transfer per document with a unique index on a nullable generated column. Set the column to the document ID while the transfer is unresolved and to NULL after resolution, so completed trips retain their history. If two people try to receive or recall simultaneously, commit only the first valid action.
 - **One-time confirmation.** Keep the printed document token stable. Bind the form to the current external transfer and invalidate that authorization on receipt, fallback or recall. Never let a stale form confirm a later dispatch. If recall, signed proof and a public submission race, only the first valid transaction commits.
 - **Duplicate response needs LGU confirmation.** Page 8 requests “Already received on [date] by [name]” after a second tap. Page 3 limits ordinary public scans to the tracking number after completion. We propose showing the named response only on a verified retry of the same submission in the original browser session. Fresh scans see only the tracking number. No duplicate changes history.
 - **Performance** starts with server-side pagination, a unique tracking-number index and indexes on destination and transfer state, holding office and state, open due dates, and document event order. Measure searches against representative data before adding full-text search or caching. Never send the whole register to a browser.
@@ -298,9 +298,9 @@ First deliver one complete path in staging. Sign in, log a document, print the Q
 ### Acceptance tests
 
 - [ ] In staging, create a sample document and receipt, recreate the containers with the same volumes, then reboot Windows. Follow the sign-in procedure with internet disconnected. Record downtime and check all five services, accounts, history, tracking counters and QR links. Verify staff access continues with the Windows session locked.
-- [ ] Confirm PostgreSQL cannot be reached from a workstation. Restore the latest independent backup on a clean, isolated host without the original Docker volumes. Compare counts, receipts, audit history and QR lookups, and record recovery time and the latest recovered transaction.
+- [ ] Confirm MySQL cannot be reached from a workstation. Restore the latest independent backup on a clean, isolated host without the original Docker volumes. Compare counts, receipts, audit history and QR lookups, and record recovery time and the latest recovered transaction.
 - [ ] Run automated PHP and frontend tests, Laravel Pint, ESLint, Prettier, TypeScript checks and the production build in continuous integration. Verify a fresh installation with migrations and seeders and an upgrade from the rehearsal database.
-- [ ] Test real concurrent transfers against PostgreSQL. Force a history-write failure and verify that no partial document, transfer or receipt change survives. Stop the queue worker and confirm core handoffs still commit correctly.
+- [ ] Test real concurrent transfers against MySQL. Force a history-write failure and verify that no partial document, transfer or receipt change survives. Stop the queue worker and confirm core handoffs still commit correctly.
 - [ ] Confirm the pilot works without Phase 2 screens or services. Reject premature group and member destinations on the server. Verify office-level permissions on every module and both internal and public QR paths.
 - [ ] Inventory pilot PCs and phones against [Tailwind browser requirements](https://tailwindcss.com/docs/compatibility). Test the oldest supported office browser, a mobile browser, the actual label printer and a fresh browser with internet disconnected on the LAN.
 
@@ -318,8 +318,8 @@ First deliver one complete path in staging. Sign in, log a document, print the Q
 - Seed all 20 offices from the LGU guide. These are the Mayor’s Office, Vice Mayor’s Office, Accounting, Budget, Treasurer, RHU, LCR, Municipal Agriculture, PESO, Engineering, Waterworks, MPDC, Municipal Assessor, SB, SB Secretary, Nutrition, DRRMO, PNP, DepEd and BFP.
 - **ASSR means Municipal Assessor. MAO means Municipal Agriculture.** Preserve old Assessor identifiers such as `MAO-2026-0001` as searchable legacy values. Never infer the office from that prefix. Preserve existing LGU numbers and initialize each counter above the highest imported sequence.
 - Preserve original timestamps, source references and historical names. Flag missing actors or inconsistent handoffs for review. Printed Google URLs will still point to Google. Relabel active legacy folders with new split-DNS QR labels and retain number lookup.
-- Schedule nightly [PostgreSQL backups](https://www.postgresql.org/docs/current/app-pgdump.html) using `pg_dump` in custom format. Preserve database role definitions separately, along with any durable application files, Laravel application key, protected configuration and release files. Encrypt backups, transfer them to separate municipal storage and keep at least one encrypted copy outside the municipal hall. Store recovery keys separately.
-- Monitor backup freshness from outside the host so a stopped Docker Desktop or failed PC cannot silently skip backups. Check disk capacity and failed jobs. Agree on retention, acceptable data loss and recovery time with IT. A nightly schedule risks losing up to a day of transactions between successful backups. Shorten the interval or add continuous archiving if needed. Rehearse restoration before launch and periodically thereafter.
+- Schedule nightly [MySQL backups](https://dev.mysql.com/doc/refman/8.4/en/mysqldump.html) using `mysqldump --single-transaction` for InnoDB tables. Coordinate schema changes outside the dump window. Preserve database accounts and grants separately, along with any durable application files, Laravel application key, protected configuration and release files. Encrypt backups, transfer them to separate municipal storage and keep at least one encrypted copy outside the municipal hall. Store recovery keys separately.
+- Monitor backup freshness from outside the host so a stopped Docker Desktop or failed PC cannot silently skip backups. Check disk capacity and failed jobs. Agree on retention, acceptable data loss and recovery time with IT. A nightly schedule risks losing up to a day of transactions between successful backups. Shorten the interval or use MySQL binary logs for point-in-time recovery if needed. Rehearse restoration before launch and periodically thereafter.
 - If reconciliation fails, pause writes, retain the new event log and use the paper fallback until IT restores the last verified state and reconciles intervening transactions. Avoid two active registers.
 
 ## 7. Required Phase 2 work and LGU decisions (pp. 10–11)

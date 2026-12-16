@@ -11,6 +11,6 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // Staff accounts are provisioned separately.
+        $this->call(OfficeDirectorySeeder::class);
     }
 }

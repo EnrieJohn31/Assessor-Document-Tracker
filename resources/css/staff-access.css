@@ -1,0 +1,238 @@
+.staff-access {
+    --civic-navy: #142b43;
+    --civic-ink: #192c40;
+    --civic-brass: #c6a467;
+    --civic-paper: #f5f6f8;
+    --civic-rule: #dbe1e8;
+    --civic-muted: #52647a;
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    min-height: 100svh;
+    background: var(--civic-paper);
+    color: var(--civic-ink);
+    color-scheme: light;
+    font-family: system-ui, 'Segoe UI', sans-serif;
+}
+
+.staff-access__identity {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 3rem;
+    overflow: hidden;
+    padding: clamp(2rem, 4.6vw, 5rem);
+    background: var(--civic-navy);
+    color: #fff;
+}
+
+.staff-access__identity::before {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background:
+        repeating-linear-gradient(90deg, #dfeaf8 0 1px, transparent 1px 34px),
+        repeating-linear-gradient(#dfeaf8 0 1px, transparent 1px 34px);
+    mask-image: radial-gradient(
+        ellipse 75% 58% at 97% 100%,
+        #000 4%,
+        transparent 85%
+    );
+    opacity: 0.22;
+    content: '';
+    pointer-events: none;
+}
+
+.staff-access__brand {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    font-size: 1.0625rem;
+    font-weight: 650;
+}
+
+.staff-access__brand span {
+    display: block;
+    margin-top: 0.12rem;
+    color: #c4d1e0;
+    font-size: 0.83rem;
+    font-weight: 450;
+}
+
+.staff-access__mark {
+    display: grid;
+    width: 3.25rem;
+    height: 3.25rem;
+    flex: none;
+    place-items: center;
+    border: 1px solid #c6a467a0;
+    border-radius: 0.625rem;
+    background: #c6a46712;
+    color: #ead3a2;
+}
+
+.staff-access__mark svg {
+    width: 1.65rem;
+    height: 1.65rem;
+    stroke-width: 1.5;
+}
+
+.staff-access__intro::before {
+    display: block;
+    width: 3rem;
+    height: 0.1875rem;
+    margin-bottom: 1.65rem;
+    background: var(--civic-brass);
+    content: '';
+}
+
+.staff-access__name {
+    margin: 0;
+    color: #f9fafb;
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: clamp(2.35rem, 4.15vw, 5rem);
+    font-weight: 400;
+    letter-spacing: -0.045em;
+    line-height: 1.05;
+}
+
+.staff-access__summary {
+    max-width: 29rem;
+    margin-top: 1.35rem;
+    color: #d7e1ec;
+    font-size: clamp(1rem, 1.15vw, 1.18rem);
+    line-height: 1.7;
+}
+
+.staff-access__network {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: 0.65rem;
+    padding-top: 1rem;
+    border-top: 1px solid #d7e1ec36;
+    color: #d0dce8;
+    font-size: 0.79rem;
+}
+
+.staff-access__network svg {
+    width: 0.95rem;
+    height: 0.95rem;
+    flex: none;
+    color: #dcc18a;
+}
+
+.staff-access__main {
+    display: grid;
+    place-items: center;
+    padding: clamp(1.5rem, 5vw, 5rem);
+}
+
+.staff-access__card {
+    width: 100%;
+    max-width: 29rem;
+    gap: 1.75rem;
+    padding-block: clamp(1.5rem, 3.15vw, 2.5rem);
+    border-color: var(--civic-rule);
+    border-radius: 1rem;
+    background: #fff;
+    color: var(--civic-ink);
+    box-shadow:
+        0 2px 5px #142b4305,
+        0 18px 45px -24px #142b4345;
+}
+
+.staff-access__card > [data-slot] {
+    padding-inline: clamp(1.35rem, 3.15vw, 2.5rem);
+}
+
+.staff-access__title {
+    font-size: clamp(1.55rem, 2vw, 2rem);
+    font-weight: 720;
+    letter-spacing: -0.035em;
+    line-height: 1.2;
+}
+
+.staff-access__description,
+.staff-access__help {
+    color: var(--civic-muted);
+}
+
+.staff-access__label {
+    color: var(--civic-ink);
+}
+
+.staff-access [role='alert'] {
+    color: #a52626;
+}
+
+.staff-access__input {
+    --ring: #386692;
+    min-height: 3rem;
+    border-color: #aebccd;
+    background: #fff;
+    color: var(--civic-ink);
+}
+
+.staff-access__input::placeholder {
+    color: #62738a;
+}
+
+.staff-access__submit {
+    --ring: #386692;
+    height: 3rem;
+    justify-content: center;
+    background: var(--civic-navy);
+    color: #fff;
+    font-weight: 650;
+}
+
+.staff-access__submit:hover {
+    background: #233e5b;
+}
+
+.staff-access__help {
+    border-top: 1px solid var(--civic-rule);
+    font-size: 0.825rem;
+    line-height: 1.55;
+}
+
+.staff-access__help svg {
+    flex: none;
+    color: #3f6180;
+}
+
+@media (max-width: 767px) {
+    .staff-access {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto 1fr;
+    }
+
+    .staff-access__identity {
+        gap: 1rem;
+        padding: 1.35rem 1.5rem;
+    }
+
+    .staff-access__mark {
+        width: 2.65rem;
+        height: 2.65rem;
+    }
+
+    .staff-access__intro::before,
+    .staff-access__name br,
+    .staff-access__summary,
+    .staff-access__network {
+        display: none;
+    }
+
+    .staff-access__name {
+        font-size: clamp(1.5rem, 5.6vw, 2.25rem);
+        letter-spacing: -0.035em;
+    }
+
+    .staff-access__main {
+        align-content: start;
+        padding: 1.5rem 1rem 2rem;
+    }
+}
