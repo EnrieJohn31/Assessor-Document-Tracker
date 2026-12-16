@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1110" viewBox="0 0 1200 1110" role="img" aria-labelledby="title desc">
+  <title id="title">Document routing in the Municipality of Cortes, Bohol</title>
+  <desc id="desc">Log and label the document. The holding office may complete it or send it on. The sender can recall before receipt. An office can receive or return with reasons. An outside recipient scans the public QR, enters their full name and position or office, checks confirmation and taps Received without an account. Staff can record signed proof as a fallback.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path fill="#38566f" d="M0 0 8 4 0 8Z"/>
+    </marker>
+    <style>
+      text {font-family:Arial,Helvetica,sans-serif;fill:#15334b}
+      .title {font-size:38px;font-weight:700}
+      .label {font-size:15px;font-weight:700;letter-spacing:1.5px;fill:#18635d}
+      .heading {font-size:23px;font-weight:700}
+      .copy {font-size:18px;fill:#304e62}
+      .small {font-size:16px;font-weight:700;fill:#38566f}
+      .result {font-size:17px;font-weight:700;fill:#0c6357}
+      .card {fill:white;stroke:#adc3d2;stroke-width:2}
+      .active {fill:#e0f4ee;stroke:#218172;stroke-width:2}
+      .choice {fill:#fff5d9;stroke:#b77b14;stroke-width:2}
+      .edge {fill:none;stroke:#38566f;stroke-width:2.5;stroke-linejoin:round;marker-end:url(#arrow)}
+    </style>
+  </defs>
+  <rect width="1200" height="1110" fill="#fff"/>
+  <text x="44" y="43" class="label">MUNICIPALITY OF CORTES, BOHOL</text>
+  <text x="44" y="93" class="title">Who has the document?</text>
+  <text x="1156" y="89" text-anchor="end" class="small">Revision 2  /  Staff LAN and public QR receipt</text>
+  <path d="M44 116H1156" stroke="#cddbe5" stroke-width="2"/>
+  <rect x="32" y="452" width="768" height="553" rx="18" fill="#eef4fa"/>
+  <rect x="822" y="452" width="346" height="553" rx="18" fill="#f1f5f4"/>
+  <g class="edge">
+    <path d="M342 218H429"/>
+    <path d="M770 218H857"/>
+    <path d="M600 282V317"/>
+    <path d="M430 374H416V501"/>
+    <path d="M770 374H995V501"/>
+    <path d="M416 607V643"/>
+    <path d="M266 708H167V805"/>
+    <path d="M416 772V805"/>
+    <path d="M566 708H665V805"/>
+    <path d="M995 607V660"/>
+    <path d="M995 818V864"/>
+  </g>
+  <g text-anchor="middle">
+    <rect x="44" y="154" width="298" height="128" rx="12" class="card"/>
+    <text x="193" y="190" class="heading">Log and label</text>
+    <text x="193" y="223" class="copy">Set the due date. Print the</text>
+    <text x="193" y="248" class="copy">tracking number and QR.</text>
+    <rect x="430" y="154" width="340" height="128" rx="12" class="active"/>
+    <text x="600" y="190" class="heading">On hand</text>
+    <text x="600" y="223" class="copy">The holding office can assign</text>
+    <text x="600" y="248" class="copy">staff, work or add notes.</text>
+    <text x="814" y="202" class="small">Finish</text>
+    <rect x="858" y="154" width="298" height="128" rx="38" fill="#15334b"/>
+    <text x="1007" y="190" class="heading" style="fill:white">Completed</text>
+    <text x="1007" y="223" class="copy" style="fill:white">Record the outcome.</text>
+    <text x="1007" y="248" class="copy" style="fill:white">Keep the full history.</text>
+    <path class="choice" d="M600 318 770 374 600 430 430 374Z"/>
+    <text x="600" y="381" class="heading">Send where?</text>
+    <text x="893" y="358" class="small">Outside agency</text>
+    <text x="322" y="380" class="small">Another office</text>
+    <text x="62" y="485" text-anchor="start" class="label">INTERNAL ROUTING</text>
+    <text x="845" y="485" text-anchor="start" class="label">EXTERNAL</text>
+    <rect x="196" y="502" width="440" height="105" rx="12" class="card"/>
+    <text x="416" y="537" class="heading">Forward to an office</text>
+    <text x="416" y="568" class="copy">The sender sees Sent and waiting.</text>
+    <text x="416" y="591" class="copy">The destination sees To receive.</text>
+    <path class="choice" d="M416 644 566 708 416 772 266 708Z"/>
+    <text x="416" y="704" class="heading">Which action</text>
+    <text x="416" y="730" class="heading">occurs first?</text>
+    <text x="167" y="690" class="small">Sender</text>
+    <text x="665" y="690" class="small">Destination</text>
+    <text x="480" y="791" text-anchor="start" class="small">Destination</text>
+    <rect x="54" y="806" width="226" height="176" rx="12" class="card"/>
+    <text x="167" y="841" class="heading">Recall</text>
+    <text x="167" y="876" class="copy">Cancel the transfer</text>
+    <text x="167" y="900" class="copy">before receipt and</text>
+    <text x="167" y="924" class="copy">recover the paper.</text>
+    <text x="167" y="960" class="result">On hand at sender</text>
+    <rect x="303" y="806" width="226" height="176" rx="12" class="active"/>
+    <text x="416" y="841" class="heading">Receive</text>
+    <text x="416" y="876" class="copy">Check the paper.</text>
+    <text x="416" y="900" class="copy">Record who accepted</text>
+    <text x="416" y="924" class="copy">it and when.</text>
+    <text x="416" y="960" class="result">On hand at destination</text>
+    <rect x="552" y="806" width="226" height="176" rx="12" class="card"/>
+    <text x="665" y="841" class="heading">Return</text>
+    <text x="665" y="876" class="copy">Select reasons.</text>
+    <text x="665" y="900" class="copy">The sender confirms</text>
+    <text x="665" y="924" class="copy">receipt of the return.</text>
+    <text x="665" y="960" class="result">On hand at sender</text>
+    <rect x="845" y="502" width="300" height="105" rx="12" class="card"/>
+    <text x="995" y="537" class="heading">Record dispatch</text>
+    <text x="995" y="568" class="copy">Name the agency and log</text>
+    <text x="995" y="591" class="copy">when the paper left.</text>
+    <rect x="845" y="661" width="300" height="157" rx="12" class="card"/>
+    <text x="995" y="691" class="heading">Scan the public QR</text>
+    <text x="995" y="719" class="copy">Enter full name and position</text>
+    <text x="995" y="742" class="copy">or office. Tick confirmation</text>
+    <text x="995" y="765" class="copy">and tap Received.</text>
+    <text x="995" y="795" class="small">No account needed</text>
+    <text x="980" y="846" class="small" text-anchor="end">Or use signed proof</text>
+    <rect x="845" y="865" width="300" height="117" rx="34" fill="#15334b"/>
+    <text x="995" y="902" class="heading" style="fill:white">Completed</text>
+    <text x="995" y="934" class="copy" style="fill:white">The sender sees the receipt.</text>
+    <text x="995" y="958" class="copy" style="fill:white">The public form closes.</text>
+  </g>
+  <text x="44" y="1048" class="heading">Every “On hand” result returns to the same decision.</text>
+  <text x="44" y="1081" class="copy">An office may correct, forward again or complete the work. Keep the same tracking number and original deadline.</text>
+</svg>
