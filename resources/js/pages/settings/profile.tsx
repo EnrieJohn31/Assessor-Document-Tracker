@@ -1,6 +1,5 @@
 import { Form, Head, usePage } from '@inertiajs/react';
 import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
-import DeleteUser from '@/components/delete-user';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
@@ -23,6 +22,18 @@ export default function Profile() {
                     title="Profile information"
                     description="Update your name and email address"
                 />
+                {auth.user.last_login_at && (
+                    <p className="text-sm text-muted-foreground">
+                        Last sign-in{' '}
+                        <time dateTime={auth.user.last_login_at}>
+                            {new Intl.DateTimeFormat('en-PH', {
+                                dateStyle: 'medium',
+                                timeStyle: 'short',
+                                timeZone: 'Asia/Manila',
+                            }).format(new Date(auth.user.last_login_at))}
+                        </time>
+                    </p>
+                )}
 
                 <Form
                     {...ProfileController.update.form()}
@@ -92,8 +103,6 @@ export default function Profile() {
                     )}
                 </Form>
             </div>
-
-            <DeleteUser />
         </>
     );
 }

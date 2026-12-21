@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Modules\Identity\StaffAuthenticator;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -25,6 +26,7 @@ class FortifyServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Fortify::authenticateUsing(fn (Request $request) => app(StaffAuthenticator::class)->authenticate($request));
         $this->configureViews();
         $this->configureRateLimiting();
     }
@@ -55,7 +57,10 @@ class FortifyServiceProvider extends ServiceProvider
         RateLimiter::for('login', function (Request $request) {
             $throttleKey = Str::transliterate(Str::lower($request->string(Fortify::username())->value()).'|'.$request->ip());
 
-            return Limit::perMinute(5)->by($throttleKey);
+            return [
+                Limit::perMinute(8)->by($throttleKey),
+                Limit::perMinute(30)->by('device:'.$request->ip()),
+            ];
         });
     }
 }

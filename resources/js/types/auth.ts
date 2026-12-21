@@ -1,7 +1,11 @@
+import type { StaffRole } from '@/features/staff/types';
+
 export type User = {
     id: number;
     name: string;
     username: string;
+    role: StaffRole;
+    last_login_at: string | null;
     email: string | null;
     avatar?: string;
     email_verified_at: string | null;

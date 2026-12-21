@@ -1,5 +1,12 @@
-import { Link } from '@inertiajs/react';
-import { BookOpen, FolderGit2, Landmark, LayoutGrid } from 'lucide-react';
+import { Link, usePage } from '@inertiajs/react';
+import {
+    BookOpen,
+    Files,
+    FolderGit2,
+    Landmark,
+    LayoutGrid,
+    Users,
+} from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavFooter } from '@/components/nav-footer';
 import { NavMain } from '@/components/nav-main';
@@ -15,6 +22,8 @@ import {
 } from '@/components/ui/sidebar';
 import { dashboard } from '@/routes';
 import { index as officeDirectory } from '@/routes/directory';
+import { index as documentRegister } from '@/routes/documents';
+import { index as staffAdministration } from '@/routes/staff';
 import type { NavItem } from '@/types';
 
 const mainNavItems: NavItem[] = [
@@ -27,6 +36,11 @@ const mainNavItems: NavItem[] = [
         title: 'Office Directory',
         href: officeDirectory(),
         icon: Landmark,
+    },
+    {
+        title: 'Document Register',
+        href: documentRegister(),
+        icon: Files,
     },
 ];
 
@@ -44,6 +58,19 @@ const footerNavItems: NavItem[] = [
 ];
 
 export function AppSidebar() {
+    const role = usePage().props.auth.user?.role;
+    const items =
+        role === 'office_admin' || role === 'system_admin'
+            ? [
+                  ...mainNavItems,
+                  {
+                      title: 'Staff Administration',
+                      href: staffAdministration(),
+                      icon: Users,
+                  },
+              ]
+            : mainNavItems;
+
     return (
         <Sidebar collapsible="icon" variant="inset">
             <SidebarHeader>
@@ -59,7 +86,7 @@ export function AppSidebar() {
             </SidebarHeader>
 
             <SidebarContent>
-                <NavMain items={mainNavItems} />
+                <NavMain items={items} />
             </SidebarContent>
 
             <SidebarFooter>

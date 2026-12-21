@@ -1,0 +1,20 @@
+@media print {
+    .document-label-page {
+        margin: 0;
+        padding: 0;
+    }
+
+    .document-label {
+        width: 48mm;
+        margin: 0;
+        padding: 2mm;
+        break-inside: avoid;
+        border: 0;
+        border-radius: 0;
+    }
+
+    .document-label-image {
+        width: 36mm;
+        height: 36mm;
+    }
+}

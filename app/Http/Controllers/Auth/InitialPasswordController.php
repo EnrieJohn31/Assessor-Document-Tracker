@@ -2,18 +2,22 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Concerns\PasswordValidationRules;
 use App\Http\Controllers\Controller;
+use App\Modules\Identity\StaffAudit;
+use App\Modules\Identity\StaffSessions;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class InitialPasswordController extends Controller
 {
+    use PasswordValidationRules;
+
     public function edit(Request $request): Response|RedirectResponse
     {
         return $request->user()->must_change_password
@@ -30,23 +34,15 @@ class InitialPasswordController extends Controller
         }
 
         $validated = $request->validate([
-            'password' => ['required', 'string', 'confirmed', 'max:72', Password::min(10)],
+            'password' => $this->passwordRules(),
         ]);
-
-        if (strlen($validated['password']) > 72 || str_contains($validated['password'], "\0")) {
-            throw ValidationException::withMessages([
-                'password' => 'Choose a password with fewer characters or use simpler characters.',
-            ]);
-        }
 
         $previousSession = $request->session()->getId();
 
         DB::transaction(function () use ($user, $validated, $previousSession): void {
             $currentUser = $user->newQuery()->lockForUpdate()->findOrFail($user->id);
 
-            if (! $currentUser->must_change_password) {
-                return;
-            }
+            abort_unless($currentUser->canSignIn() && $currentUser->access_version === $user->access_version && $currentUser->must_change_password, 403);
 
             if (Hash::check($validated['password'], $currentUser->password)) {
                 throw ValidationException::withMessages([
@@ -57,20 +53,15 @@ class InitialPasswordController extends Controller
             $currentUser->forceFill([
                 'password' => $validated['password'],
                 'must_change_password' => false,
-                'remember_token' => null,
-            ])->save();
-
-            if (config('session.driver') === 'database') {
-                DB::connection(config('session.connection'))->table(config('session.table'))
-                    ->where('user_id', $currentUser->id)
-                    ->where('id', '!=', $previousSession)
-                    ->delete();
-            }
+            ]);
+            StaffSessions::revoke($currentUser, $previousSession);
+            StaffAudit::record('staff.initial_password_changed', $currentUser, $currentUser);
         });
 
         $user->refresh();
+        $request->session()->put(StaffSessions::VERSION, $user->access_version);
         $request->session()->regenerate(true);
 
-        return to_route('dashboard');
+        return redirect()->intended(route('dashboard'));
     }
 }

@@ -3,6 +3,7 @@
 namespace Tests\Feature\Auth;
 
 use App\Models\User;
+use App\Modules\Directory\Models\Office;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
@@ -44,9 +45,11 @@ class InitialPasswordTest extends TestCase
 
     public function test_operator_can_provision_an_account_without_email(): void
     {
+        Office::query()->create(['code' => 'MO', 'name' => "Mayor's Office"]);
         $this->artisan('tracker:create-account', [
             'username' => 'Sample.Staff',
             'name' => 'Sample Staff',
+            '--office' => 'MO',
         ])->assertSuccessful();
 
         $user = User::query()->where('username', 'sample.staff')->firstOrFail();
@@ -56,6 +59,7 @@ class InitialPasswordTest extends TestCase
         $this->artisan('tracker:create-account', [
             'username' => 'SAMPLE.STAFF',
             'name' => 'Duplicate Staff',
+            '--office' => 'MO',
         ])->assertFailed();
 
         $this->assertDatabaseCount('users', 1);

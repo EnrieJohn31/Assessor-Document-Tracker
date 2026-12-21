@@ -6,12 +6,14 @@ import StaffAccessLayout from '@/layouts/auth/staff-access-layout';
 import AuthLayout from '@/layouts/auth-layout';
 import SettingsLayout from '@/layouts/settings/layout';
 
-const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
+const appName = import.meta.env.VITE_APP_NAME || 'Cortes Document Tracker';
 
 createInertiaApp({
     title: (title) => (title ? `${title} - ${appName}` : appName),
     layout: (name) => {
         switch (true) {
+            case name === 'documents/label':
+                return null;
             case name === 'auth/login':
             case name === 'auth/initial-password':
                 return StaffAccessLayout;

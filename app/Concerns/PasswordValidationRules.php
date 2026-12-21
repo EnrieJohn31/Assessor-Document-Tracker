@@ -2,6 +2,7 @@
 
 namespace App\Concerns;
 
+use App\Modules\Identity\StaffPassword;
 use Illuminate\Contracts\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 
@@ -14,7 +15,7 @@ trait PasswordValidationRules
      */
     protected function passwordRules(): array
     {
-        return ['required', 'string', Password::default(), 'confirmed'];
+        return ['required', 'string', Password::min(10), new StaffPassword, 'confirmed'];
     }
 
     /**
