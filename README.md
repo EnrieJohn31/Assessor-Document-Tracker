@@ -4,34 +4,39 @@ Laravel 13 and Inertia 3 with React, TypeScript, Tailwind CSS, shadcn/ui, Radix 
 
 ## Local Docker Desktop setup
 
-Start Docker Desktop in Linux container mode. Run these commands in PowerShell from the project root.
+Install Git and Docker Desktop with Docker Compose. Start Docker Desktop in Linux container mode. PHP, Composer, Node, Nginx and MySQL run in containers. The first build needs internet access to download images and dependencies.
 
-For a fresh checkout only, create local configuration. Keep an existing `.env` and its key when restarting or upgrading.
+For a fresh checkout, run these commands in Windows PowerShell.
 
 ```powershell
-Copy-Item -LiteralPath .env.example -Destination .env
+git clone --branch development https://github.com/EnrieJohn31/Assessor-Document-Tracker.git
+Set-Location Assessor-Document-Tracker
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\setup.ps1
 ```
 
-Set `DB_PASSWORD` and `MYSQL_ROOT_PASSWORD` in `.env` to two distinct local passwords before the first MySQL startup. Laravel uses the application account from `DB_USERNAME`. The MySQL container uses the root password for database administration.
+Setup creates a private `.env` with a random Laravel key and separate MySQL passwords, builds the images, applies migrations, seeds the directory and register, and verifies the [sign-in page](http://localhost:8080/login). The default port is bound to the local computer. Only the containers can reach MySQL. Create a System Admin using the command below on a new installation.
+
+Keep a private backup of `.env` alongside your database backup. GitHub carries the code and reference data. Staff accounts, documents and password hashes live in the local MySQL volume. To move an existing installation, restore its matching configuration and database backup before use. Setup stops if it detects an existing MySQL volume with a missing `.env`.
+
+### Update after a pull
+
+From the existing development checkout, back up your data before applying schema changes, then run the following.
 
 ```powershell
-docker compose up --build -d
-docker compose run --rm app php artisan key:generate --show
+git pull --ff-only
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\setup.ps1
 ```
 
-Paste the printed key into `APP_KEY` in `.env`, then apply it and initialize the database.
+Setup reuses the existing `.env` and MySQL volume. For an ordinary stop and restart, use Docker Desktop or `docker compose stop` and `docker compose up -d --wait`. To check the services and run the isolated application tests, use the following.
 
 ```powershell
-docker compose up -d
-docker compose exec --user www-data app php artisan migrate --seed
+docker compose ps
 docker compose exec --user www-data app php artisan test
 ```
 
-Open the [staff sign-in page](http://localhost:8080/login). The app is bound to the local computer and MySQL 8.4 LTS uses a private Compose connection.
-
 ### Set up Staff Administration
 
-Run `php artisan migrate --seed` before provisioning accounts. To create the designated System Admin, run the following command with the administrator’s username and full name.
+After setup, run this once with the designated administrator’s username and full name.
 
 ```powershell
 docker compose exec --user www-data app php artisan tracker:create-account sysadmin "Designated Administrator" --system-admin
@@ -57,7 +62,7 @@ The directory seeder inserts the 20 office codes from the LGU guide and five sec
 
 Open [Document Register](http://localhost:8080/documents) after signing in. Choose **Log document** to enter the details and preview the due date. The tracker assigns one municipal tracking number, records the logging office as the initial holder, and adds the first history entry. Staff log for their assigned office. The System Admin selects an active office when logging on its behalf.
 
-Run `php artisan migrate --seed` when upgrading to add the register tables and the default document types and processing categories. Working-day calculation skips weekends and calendar dates approved by the LGU. The calendar starts empty. An operator can add a non-working day with the command below, substituting the approved date and name. Calendar edits apply to future calculations.
+Working-day calculation skips weekends and calendar dates approved by the LGU. The calendar starts empty. An operator can add a non-working day with the command below, substituting the approved date and name. Calendar edits apply to future calculations.
 
 ```powershell
 docker compose exec --user www-data app php artisan tracker:holiday YYYY-MM-DD "Approved holiday name"
@@ -65,13 +70,15 @@ docker compose exec --user www-data app php artisan tracker:holiday YYYY-MM-DD "
 
 Open **QR label** from the document record to print or reprint. Staff sign in before a scan opens the record. Set `DOCUMENT_QR_BASE_URL` to the stable municipal hostname before printing labels for LAN use. The default uses the local `APP_URL`. Set `DOCUMENT_TRACKING_PREFIX` before the first pilot registration if the LGU chooses a different prefix.
 
-The first build downloads dependencies and images. Run `docker compose up --build -d` after editing the source to rebuild the images. Use `docker compose stop` or the Docker Desktop dashboard to pause the project. The `mysql-data` named volume persists separately from the service containers. Keep it when recreating the project. MySQL applies the Compose initialization credentials when it creates the database on an empty volume. For a database password change later, update the account in MySQL and the corresponding secret in `.env`.
+### Database storage
+
+The `mysql-data` named volume persists separately from the service containers. Removing this volume, including via `docker compose down -v`, deletes the database. MySQL applies the Compose initialization credentials when it creates the database on an empty volume. For a database password change later, update the account in MySQL and the corresponding secret in `.env`.
 
 ### Upgrade the initial PostgreSQL scaffold
 
 If your existing `.env` has `DB_CONNECTION=pgsql`, keep the application key, set `DB_CONNECTION=mysql` and `DB_PORT=3306`, and add a separate `MYSQL_ROOT_PASSWORD`. Keep `DB_HOST=db` for Docker. Rebuild and run the migrations against MySQL using the commands above. The old PostgreSQL volume stays separate. If you added records to it, export and verify them before switching.
 
-Once migrations are complete, optionally run `docker compose --profile background up -d` to start the queue worker and scheduler. Production deployment and LAN access arrangements are described in the plan.
+To include the optional queue worker and scheduler on each update, set `COMPOSE_PROFILES=background` in `.env` before running setup. Production deployment and LAN access arrangements are described in the plan.
 
 ## Scaffold source
 
