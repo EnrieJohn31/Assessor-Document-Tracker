@@ -1,6 +1,8 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { FilePlus2, Search } from 'lucide-react';
 import { useState } from 'react';
+import { StatusMessage } from '@/components/shared/status-message';
+import { TextField } from '@/components/shared/text-field';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
@@ -14,15 +16,34 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { registerDate, registerStatus } from '@/features/documents/register';
-import type { DocumentSummary, Office } from '@/features/documents/register';
+import type {
+    Choice,
+    DocumentSummary,
+    Office,
+} from '@/features/documents/register';
+import { RegisterSelect } from '@/features/documents/register-select';
 import { create, index, show } from '@/routes/documents';
 
-type Filters = { search: string; view: string; office: number | null };
+type Filters = {
+    search: string;
+    view: string;
+    office: number | null;
+    stage: string | null;
+    assignee: number | null;
+    date_field: string;
+    from: string | null;
+    to: string | null;
+};
 
 export default function DocumentRegister({
     documents,
     filters,
     offices,
+    has_office,
+    to_receive,
+    status,
+    stages,
+    assignees,
 }: {
     documents: {
         data: DocumentSummary[];
@@ -34,12 +55,30 @@ export default function DocumentRegister({
     };
     filters: Filters;
     offices: Omit<Office, 'sections'>[];
+    has_office: boolean;
+    to_receive: number;
+    status: string | null;
+    stages: string[];
+    assignees: Choice[];
 }) {
     const [search, setSearch] = useState(filters.search);
     const [view, setView] = useState(filters.view);
     const [office, setOffice] = useState(
         filters.office === null ? 'all' : String(filters.office),
     );
+    const [stage, setStage] = useState(filters.stage ?? '');
+    const [assignee, setAssignee] = useState(String(filters.assignee ?? ''));
+    const [dateField, setDateField] = useState(filters.date_field);
+    const [from, setFrom] = useState(filters.from ?? '');
+    const [to, setTo] = useState(filters.to ?? '');
+    const filtered =
+        filters.search ||
+        filters.view !== 'all' ||
+        filters.office !== null ||
+        filters.stage ||
+        filters.assignee !== null ||
+        filters.from ||
+        filters.to;
 
     return (
         <>
@@ -51,8 +90,7 @@ export default function DocumentRegister({
                             Document Register
                         </h1>
                         <p className="mt-2 text-sm text-muted-foreground">
-                            Log documents and look up tracking numbers,
-                            deadlines, and labels.
+                            Log documents, look them up, and see where they are.
                         </p>
                     </div>
                     <Button asChild>
@@ -61,6 +99,24 @@ export default function DocumentRegister({
                         </Link>
                     </Button>
                 </header>
+                <StatusMessage message={status} />
+                {to_receive > 0 && filters.view !== 'to_receive' && (
+                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border bg-muted px-4 py-3 text-sm">
+                        <p>
+                            {to_receive === 1
+                                ? '1 document is waiting for your office to receive it.'
+                                : `${to_receive} documents are waiting for your office to receive them.`}
+                        </p>
+                        <Button size="sm" asChild>
+                            <Link
+                                href={index({ query: { view: 'to_receive' } })}
+                                preserveState={false}
+                            >
+                                Show
+                            </Link>
+                        </Button>
+                    </div>
+                )}
 
                 <Card className="gap-0 py-0">
                     <CardHeader className="gap-3 px-4 py-4 sm:px-6">
@@ -76,6 +132,13 @@ export default function DocumentRegister({
                                             : {}),
                                         ...(view !== 'all' ? { view } : {}),
                                         ...(office !== 'all' ? { office } : {}),
+                                        ...(stage ? { stage } : {}),
+                                        ...(assignee ? { assignee } : {}),
+                                        ...(from || to
+                                            ? { date_field: dateField }
+                                            : {}),
+                                        ...(from ? { from } : {}),
+                                        ...(to ? { to } : {}),
                                     },
                                     { preserveState: true },
                                 );
@@ -105,6 +168,19 @@ export default function DocumentRegister({
                                         <SelectItem value="all">
                                             All visible
                                         </SelectItem>
+                                        {has_office && (
+                                            <>
+                                                <SelectItem value="to_receive">
+                                                    To receive
+                                                </SelectItem>
+                                                <SelectItem value="on_hand">
+                                                    On hand
+                                                </SelectItem>
+                                                <SelectItem value="sent">
+                                                    Sent and waiting
+                                                </SelectItem>
+                                            </>
+                                        )}
                                         <SelectItem value="mine">
                                             Assigned to me
                                         </SelectItem>
@@ -145,9 +221,67 @@ export default function DocumentRegister({
                                     </Select>
                                 </div>
                             )}
+                            <RegisterSelect
+                                id="document-stage"
+                                label="Work stage"
+                                value={stage}
+                                onChange={setStage}
+                                placeholder="All stages"
+                                choices={stages.map((value) => ({
+                                    value,
+                                    label: registerStatus(value),
+                                }))}
+                            />
+                            <RegisterSelect
+                                id="document-assignee"
+                                label="Assigned to"
+                                value={assignee}
+                                onChange={setAssignee}
+                                placeholder="Anyone"
+                                choices={assignees.map(({ id, name }) => ({
+                                    value: String(id),
+                                    label: name,
+                                }))}
+                            />
+                            <RegisterSelect
+                                id="document-date-field"
+                                label="Date"
+                                value={dateField}
+                                onChange={setDateField}
+                                choices={[
+                                    { value: 'received_on', label: 'Received' },
+                                    { value: 'due_on', label: 'Due' },
+                                ]}
+                                required
+                            />
+                            <TextField
+                                id="document-from"
+                                label="From"
+                                type="date"
+                                value={from}
+                                max={to || undefined}
+                                onChange={setFrom}
+                            />
+                            <TextField
+                                id="document-to"
+                                label="To"
+                                type="date"
+                                value={to}
+                                min={from || undefined}
+                                onChange={setTo}
+                            />
                             <Button type="submit" variant="outline">
                                 <Search aria-hidden="true" /> Apply
                             </Button>
+                            {filtered && (
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    onClick={() => router.get(index.url())}
+                                >
+                                    Clear
+                                </Button>
+                            )}
                         </form>
                         <p className="text-sm text-muted-foreground">
                             {documents.total}{' '}
@@ -172,6 +306,12 @@ export default function DocumentRegister({
                                         </div>
                                         <p className="text-sm text-muted-foreground">
                                             {document.holding_office}
+                                            {document.awaiting_office && (
+                                                <span className="block">
+                                                    Waiting for{' '}
+                                                    {document.awaiting_office}
+                                                </span>
+                                            )}
                                         </p>
                                         <div className="flex flex-wrap items-center gap-2">
                                             <span className="text-sm">

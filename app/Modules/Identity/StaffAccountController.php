@@ -20,13 +20,17 @@ class StaffAccountController
 {
     public function __construct(private StaffAccounts $accounts) {}
 
-    public function index(Request $request, StaffPolicy $policy): Response
+    public function index(Request $request, StaffPolicy $policy, AccountsNeedingHelp $needingHelp): Response
     {
         Gate::authorize('viewAny', User::class);
-        $search = $request->validate(['search' => ['nullable', 'string', 'max:100']])['search'] ?? '';
+        $search = $request->validate([
+            'search' => ['nullable', 'string', 'max:100'],
+            'needs_help' => ['nullable', 'boolean'],
+        ])['search'] ?? '';
         $actor = $request->user();
+        $onlyNeedingHelp = $request->boolean('needs_help');
 
-        $accounts = $policy->visibleAccounts($actor)
+        $accounts = ($onlyNeedingHelp ? $needingHelp->for($actor) : $policy->visibleAccounts($actor))
             ->with(['office:id,name,code', 'section:id,name'])
             ->when($search !== '', fn (Builder $query) => $query->where(
                 fn (Builder $filter) => $filter->whereLike('name', "%{$search}%")
@@ -42,6 +46,7 @@ class StaffAccountController
                 'section_name' => $account->section?->name,
             ]),
             'search' => $search,
+            'needs_help' => $onlyNeedingHelp,
         ]);
     }
 

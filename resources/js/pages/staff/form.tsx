@@ -65,7 +65,10 @@ export default function StaffForm({
         role: account?.role ?? 'staff',
         office_id:
             account?.office_id ?? (offices.length === 1 ? offices[0].id : null),
-        section_id: account?.section_id ?? null,
+        section_id:
+            offices
+                .flatMap(({ sections }) => sections)
+                .find(({ id }) => id === account?.section_id)?.id ?? null,
     });
     const office = offices.find(({ id }) => id === form.data.office_id);
     const errors = { ...form.errors, ...apiErrors } as Record<string, string>;

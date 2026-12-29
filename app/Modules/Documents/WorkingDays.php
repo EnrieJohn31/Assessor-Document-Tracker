@@ -25,6 +25,12 @@ class WorkingDays
         return $day->toDateString();
     }
 
+    /** Without any, deadlines count every weekday. */
+    public static function hasUpcomingHolidays(): bool
+    {
+        return DB::table('holidays')->where('date', '>=', self::today())->exists();
+    }
+
     public static function today(): string
     {
         return CarbonImmutable::now(self::TIMEZONE)->toDateString();

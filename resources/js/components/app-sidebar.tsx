@@ -2,13 +2,15 @@ import { Link, usePage } from '@inertiajs/react';
 import {
     BookOpen,
     Files,
-    FolderGit2,
+    Info,
     Landmark,
     LayoutGrid,
+    ScrollText,
+    SlidersHorizontal,
     Users,
 } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
-import { NavFooter } from '@/components/nav-footer';
+import BagongPilipinasLogo from '@/components/bagong-pilipinas-logo';
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
 import {
@@ -20,7 +22,9 @@ import {
     SidebarMenuButton,
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
-import { dashboard } from '@/routes';
+import { about, dashboard, documentation } from '@/routes';
+import { index as auditLog } from '@/routes/audit';
+import { index as trackerSettings } from '@/routes/configuration';
 import { index as officeDirectory } from '@/routes/directory';
 import { index as documentRegister } from '@/routes/documents';
 import { index as staffAdministration } from '@/routes/staff';
@@ -44,16 +48,29 @@ const mainNavItems: NavItem[] = [
     },
 ];
 
-const footerNavItems: NavItem[] = [
+const administratorNavItems: NavItem[] = [
     {
-        title: 'Repository',
-        href: 'https://github.com/laravel/react-starter-kit',
-        icon: FolderGit2,
+        title: 'Tracker Settings',
+        href: trackerSettings(),
+        icon: SlidersHorizontal,
     },
     {
+        title: 'Audit Log',
+        href: auditLog(),
+        icon: ScrollText,
+    },
+];
+
+const helpNavItems: NavItem[] = [
+    {
         title: 'Documentation',
-        href: 'https://laravel.com/docs/starter-kits#react',
+        href: documentation(),
         icon: BookOpen,
+    },
+    {
+        title: 'About',
+        href: about(),
+        icon: Info,
     },
 ];
 
@@ -68,6 +85,7 @@ export function AppSidebar() {
                       href: staffAdministration(),
                       icon: Users,
                   },
+                  ...(role === 'system_admin' ? administratorNavItems : []),
               ]
             : mainNavItems;
 
@@ -86,11 +104,17 @@ export function AppSidebar() {
             </SidebarHeader>
 
             <SidebarContent>
-                <NavMain items={items} />
+                <NavMain items={[...items, ...helpNavItems]} />
             </SidebarContent>
 
             <SidebarFooter>
-                <NavFooter items={footerNavItems} className="mt-auto" />
+                <div className="flex justify-center pb-2 group-data-[collapsible=icon]:hidden">
+                    <BagongPilipinasLogo className="h-20 w-auto dark:hidden" />
+                    <BagongPilipinasLogo
+                        onDark
+                        className="hidden h-20 w-auto dark:block"
+                    />
+                </div>
                 <NavUser />
             </SidebarFooter>
         </Sidebar>

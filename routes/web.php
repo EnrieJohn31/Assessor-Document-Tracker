@@ -1,13 +1,16 @@
 <?php
 
 use App\Http\Controllers\Auth\InitialPasswordController;
+use App\Modules\Dashboard\DashboardController;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', fn () => to_route(Auth::check() ? 'dashboard' : 'login'))->name('home');
 
 Route::middleware(['auth', 'verified'])->group(function () {
-    Route::inertia('dashboard', 'dashboard')->name('dashboard');
+    Route::get('dashboard', DashboardController::class)->name('dashboard');
+    Route::inertia('documentation', 'documentation')->name('documentation');
+    Route::inertia('about', 'about')->name('about');
 });
 
 Route::middleware('auth')->group(function () {

@@ -1,11 +1,19 @@
 import { Head, Link } from '@inertiajs/react';
-import { QrCode } from 'lucide-react';
+import { CalendarClock, PencilLine, QrCode, UserRound } from 'lucide-react';
+import { useState } from 'react';
+import { ChangeList } from '@/components/shared/change-list';
+import type { Change } from '@/components/shared/change-list';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { AssignDialog } from '@/features/documents/assign-dialog';
+import { DueDateDialog } from '@/features/documents/due-date-dialog';
 import { registerDate, registerStatus } from '@/features/documents/register';
-import type { DocumentSummary } from '@/features/documents/register';
-import { index, label } from '@/routes/documents';
+import type { Choice, DocumentSummary } from '@/features/documents/register';
+import { RoutingCard } from '@/features/routing/routing-card';
+import { outcomeLabel } from '@/features/routing/types';
+import type { Routing } from '@/features/routing/types';
+import { edit, index, label } from '@/routes/documents';
 
 type Details = DocumentSummary & {
     origin: 'internal' | 'incoming';
@@ -22,6 +30,7 @@ type Details = DocumentSummary & {
     remarks: string | null;
     original_due_on: string;
     work_stage: string;
+    version: number;
 };
 
 type Event = {
@@ -30,15 +39,41 @@ type Event = {
     occurred_at: string;
     actor: string;
     office: string;
+    to: string | null;
+    from: string | null;
+    outcome: string | null;
+    reasons: string[];
+    reason: string | null;
+    note: string | null;
+    changes: Change[];
 };
+
+function eventFacts(event: Event) {
+    return [
+        ['To', event.to],
+        ['From', event.from],
+        ['Outcome', event.outcome && outcomeLabel[event.outcome]],
+        ['Reasons', event.reasons.join('; ')],
+        ['Reason', event.reason],
+        ['Note', event.note],
+    ].filter(([, value]) => value);
+}
 
 export default function DocumentDetails({
     document: entry,
     events,
+    routing,
+    assignees,
+    can,
 }: {
     document: Details;
     events: Event[];
+    routing: Routing;
+    assignees: Choice[];
+    can: { correct: boolean; adjust_due_date: boolean };
 }) {
+    const [adjusting, setAdjusting] = useState(false);
+    const [assigning, setAssigning] = useState(false);
     const metadata = [
         [
             'Origin',
@@ -87,12 +122,46 @@ export default function DocumentDetails({
                             )}
                         </div>
                     </div>
-                    <Button asChild>
-                        <Link href={label(entry.id)}>
-                            <QrCode aria-hidden="true" /> QR label
-                        </Link>
-                    </Button>
+                    <div className="flex flex-wrap gap-2">
+                        {assignees.length > 0 && (
+                            <Button
+                                variant="outline"
+                                onClick={() => setAssigning(true)}
+                            >
+                                <UserRound aria-hidden="true" />{' '}
+                                {entry.assignee ? 'Reassign' : 'Assign'}
+                            </Button>
+                        )}
+                        {can.correct && (
+                            <Button variant="outline" asChild>
+                                <Link href={edit(entry.id)}>
+                                    <PencilLine aria-hidden="true" /> Correct
+                                    details
+                                </Link>
+                            </Button>
+                        )}
+                        {can.adjust_due_date && (
+                            <Button
+                                variant="outline"
+                                onClick={() => setAdjusting(true)}
+                            >
+                                <CalendarClock aria-hidden="true" /> Adjust due
+                                date
+                            </Button>
+                        )}
+                        <Button asChild>
+                            <Link href={label(entry.id)}>
+                                <QrCode aria-hidden="true" /> QR label
+                            </Link>
+                        </Button>
+                    </div>
                 </header>
+                <RoutingCard
+                    documentId={entry.id}
+                    version={entry.version}
+                    holder={entry.holding_office}
+                    routing={routing}
+                />
                 <Card>
                     <CardHeader>
                         <CardTitle>Document details</CardTitle>
@@ -131,13 +200,27 @@ export default function DocumentDetails({
                                     key={event.id}
                                     className="flex flex-wrap justify-between gap-2 border-l-2 border-border pl-3 text-sm"
                                 >
-                                    <div>
+                                    <div className="min-w-0">
                                         <p className="font-medium">
                                             {registerStatus(event.action)}
                                         </p>
                                         <p className="text-muted-foreground">
                                             {event.actor} · {event.office}
                                         </p>
+                                        <ChangeList changes={event.changes} />
+                                        {eventFacts(event).map(
+                                            ([title, value]) => (
+                                                <p
+                                                    key={title}
+                                                    className="mt-1 break-words whitespace-pre-wrap"
+                                                >
+                                                    <span className="text-muted-foreground">
+                                                        {title}:
+                                                    </span>{' '}
+                                                    {value}
+                                                </p>
+                                            ),
+                                        )}
                                     </div>
                                     <time
                                         dateTime={event.occurred_at}
@@ -151,6 +234,19 @@ export default function DocumentDetails({
                     </CardContent>
                 </Card>
             </div>
+            {assigning && (
+                <AssignDialog
+                    entry={entry}
+                    assignees={assignees}
+                    onClose={() => setAssigning(false)}
+                />
+            )}
+            {adjusting && (
+                <DueDateDialog
+                    entry={entry}
+                    onClose={() => setAdjusting(false)}
+                />
+            )}
         </>
     );
 }

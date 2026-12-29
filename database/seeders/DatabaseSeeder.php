@@ -11,6 +11,6 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        $this->call([OfficeDirectorySeeder::class, DocumentRegisterSeeder::class]);
+        $this->call([OfficeDirectorySeeder::class, DocumentRegisterSeeder::class, ReturnReasonSeeder::class]);
     }
 }

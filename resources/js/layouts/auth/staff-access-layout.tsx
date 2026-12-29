@@ -1,5 +1,7 @@
-import { Landmark, LockKeyhole } from 'lucide-react';
+import { LockKeyhole } from 'lucide-react';
 import type { ReactNode } from 'react';
+import AppLogoIcon from '@/components/app-logo-icon';
+import BagongPilipinasLogo from '@/components/bagong-pilipinas-logo';
 import '../../../css/staff-access.css';
 
 export default function StaffAccessLayout({
@@ -11,13 +13,15 @@ export default function StaffAccessLayout({
         <div className="staff-access">
             <aside className="staff-access__identity">
                 <div className="staff-access__brand">
-                    <div className="staff-access__mark">
-                        <Landmark aria-hidden="true" />
+                    <div className="staff-access__logos">
+                        <AppLogoIcon className="staff-access__mark" />
+                        <BagongPilipinasLogo
+                            onDark
+                            className="staff-access__partner"
+                        />
                     </div>
-                    <div>
-                        <p>Municipality of Cortes</p>
-                        <span>Province of Bohol</span>
-                    </div>
+                    <p>Municipality of Cortes</p>
+                    <span>Province of Bohol</span>
                 </div>
 
                 <div className="staff-access__intro">

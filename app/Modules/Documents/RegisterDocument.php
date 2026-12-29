@@ -111,7 +111,7 @@ class RegisterDocument
     private function checkAssignment(array $details): void
     {
         $officeId = $details['origin_office_id'];
-        if (! Office::query()->active()->whereKey($officeId)->exists()) {
+        if (! Office::query()->active()->sharedLock()->find($officeId)) {
             throw ValidationException::withMessages(['office_id' => 'Choose an active logging office.']);
         }
         if ($details['section_id'] !== null && ! Section::query()->active()->where('office_id', $officeId)->whereKey($details['section_id'])->exists()) {

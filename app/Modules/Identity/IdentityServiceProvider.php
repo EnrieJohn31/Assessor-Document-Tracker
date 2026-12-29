@@ -13,6 +13,7 @@ class IdentityServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Gate::policy(User::class, StaffPolicy::class);
+        Gate::define(AdministratorAction::ABILITY, fn (User $user): bool => $user->canSignIn() && $user->role === StaffRole::SystemAdmin);
         $this->loadRoutesFrom(__DIR__.'/routes.php');
 
         Event::listen(Login::class, function (Login $event): void {

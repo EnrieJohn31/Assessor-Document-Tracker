@@ -46,6 +46,7 @@ Build the **core tracker as a modular monolith**. Deploy one Laravel application
 | In transit | Destination checks the paper and taps **Receive**. | **On hand** at the destination. Record the receiving user and time. |
 | In transit | Sender recovers the paper and taps **Recall** before receipt or return. | **On hand** at the sender. Remove the pending task from the destination. |
 | In transit | Destination taps **Return**, checks at least one common or office-specific reason and optionally adds notes. | **Return pending**. Send it back to the original sender’s **To receive** list. Show the returning office that confirmation is pending. |
+| On hand | Holding office finds a problem after receiving the document, taps **Return** and checks at least one reason. | **Return pending** to the office that last sent it, on the original transfer. The returning office stays responsible until the sender acknowledges. |
 | Return pending | Original sender acknowledges physical receipt. | **On hand** at the original sender. Correct the issue and forward again as a new transfer. |
 | On hand | Holding office dispatches to a named outside agency and records departure time. | **Awaiting external receipt**. Enable the public form for this transfer. The dispatching office follows up. |
 | Awaiting external receipt | Outside recipient scans, enters full name and position or office, ticks confirmation and taps **Received** without signing in. | **Completed** for final delivery. Record time and source “self-confirmed by outside recipient”. Show the receipt to the dispatching office and disable the form. |
@@ -53,7 +54,7 @@ Build the **core tracker as a modular monolith**. Deploy one Laravel application
 | Awaiting external receipt | Sender recalls an unconfirmed dispatch and recovers the paper. | **On hand** at sender. Immediately invalidate the receipt authorization for that transfer. |
 | On hand | Holding office records a final outcome, such as release to the client or internal closure. | **Completed**. Stamp completion time, stop overdue counting and retain a read-only timeline. |
 
-**One open transfer per document.** While a handoff is pending, display the last confirmed office and the intended recipient separately. Block another forward, assignment or completion until the handoff is resolved. A late rejection after **Receive** requires a new forward back with a note. A scan alone never changes custody.
+**One open transfer per document.** While a handoff is pending, display the last confirmed office and the intended recipient separately. Block another forward, assignment or completion until the handoff is resolved. A late rejection after **Receive** uses the same **Return** checklist and reopens the transfer that brought the document in. A scan alone never changes custody.
 
 ## 2. Municipal network and QR access (p. 3)
 

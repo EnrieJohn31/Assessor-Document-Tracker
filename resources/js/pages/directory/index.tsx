@@ -1,12 +1,12 @@
-import { Head } from '@inertiajs/react';
-import { Search, X } from 'lucide-react';
+import { Head, Link, usePage } from '@inertiajs/react';
+import { Pencil, Search, X } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { index } from '@/routes/directory';
+import { index, manage } from '@/routes/directory';
 
 type Section = {
     code: string;
@@ -20,6 +20,7 @@ type Office = {
 };
 
 export default function OfficeDirectory({ offices }: { offices: Office[] }) {
+    const canManage = usePage().props.auth.user.role === 'system_admin';
     const [search, setSearch] = useState('');
     const searchInput = useRef<HTMLInputElement>(null);
     const term = search.trim().toLowerCase();
@@ -40,14 +41,23 @@ export default function OfficeDirectory({ offices }: { offices: Office[] }) {
         <>
             <Head title="Office Directory" />
             <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-6 sm:px-8 sm:py-8">
-                <header className="border-b border-border pb-5">
-                    <h1 className="text-3xl font-semibold tracking-tight">
-                        Office Directory
-                    </h1>
-                    <p className="mt-2 text-sm text-muted-foreground">
-                        Look up municipal offices, their codes, and their
-                        sections.
-                    </p>
+                <header className="flex flex-wrap items-start justify-between gap-4 border-b border-border pb-5">
+                    <div>
+                        <h1 className="text-3xl font-semibold tracking-tight">
+                            Office Directory
+                        </h1>
+                        <p className="mt-2 text-sm text-muted-foreground">
+                            Look up municipal offices, their codes, and their
+                            sections.
+                        </p>
+                    </div>
+                    {canManage && (
+                        <Button variant="outline" asChild>
+                            <Link href={manage()}>
+                                <Pencil aria-hidden="true" /> Manage offices
+                            </Link>
+                        </Button>
+                    )}
                 </header>
 
                 <Card className="gap-0 overflow-hidden py-0">

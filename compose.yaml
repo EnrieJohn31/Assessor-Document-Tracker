@@ -2,6 +2,8 @@ name: cortes-tracker-dev
 
 x-laravel: &laravel
   image: ${COMPOSE_PROJECT_NAME}-app:local
+  # Containers come back when Docker Desktop starts, unless someone stopped them.
+  restart: unless-stopped
   env_file: .env
   environment:
     APP_KEY: ${APP_KEY:?Run setup.ps1 or restore the original APP_KEY in .env}
@@ -17,6 +19,7 @@ services:
     build:
       context: .
       target: web
+    restart: unless-stopped
     ports:
       - "127.0.0.1:${TRACKER_PORT:-8080}:80"
     depends_on:
@@ -42,6 +45,7 @@ services:
 
   db:
     image: mysql:8.4
+    restart: unless-stopped
     environment:
       MYSQL_DATABASE: ${DB_DATABASE:?Run setup.ps1 to initialize .env}
       MYSQL_USER: ${DB_USERNAME:?Set DB_USERNAME}
@@ -61,7 +65,8 @@ services:
       interval: 5s
       timeout: 5s
       retries: 12
-      start_period: 30s
+      # The first start creates the database, which can take minutes on a slow disk.
+      start_period: 600s
 
   worker:
     <<: *laravel

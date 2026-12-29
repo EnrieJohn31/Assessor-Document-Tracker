@@ -5,11 +5,11 @@ namespace App\Modules\Documents;
 use App\Models\User;
 use App\Modules\Directory\Models\Office;
 use App\Modules\Identity\StaffRole;
+use App\Modules\Routing\RoutingState;
 use BaconQrCode\Renderer\Image\SvgImageBackEnd;
 use BaconQrCode\Renderer\ImageRenderer;
 use BaconQrCode\Renderer\RendererStyle\RendererStyle;
 use BaconQrCode\Writer;
-use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -24,7 +24,7 @@ use Inertia\Response;
 
 class DocumentRegisterController
 {
-    public function __construct(private DocumentPolicy $policy) {}
+    public function __construct(private DocumentPolicy $policy, private DocumentQueues $queues) {}
 
     public function index(Request $request): Response
     {
@@ -32,17 +32,32 @@ class DocumentRegisterController
         $staff = $request->user();
         $filters = $request->validate([
             'search' => ['nullable', 'string', 'max:150'],
-            'view' => ['nullable', Rule::in(['all', 'mine', 'overdue'])],
+            'view' => ['nullable', Rule::in(DocumentQueues::VIEWS)],
             'office' => ['nullable', 'integer', 'min:1'],
+            'type' => ['nullable', 'integer', 'min:1'],
+            'section' => ['nullable', 'integer', 'min:0'],
+            'stage' => ['nullable', Rule::in(Document::STAGES)],
+            'assignee' => ['nullable', 'integer', 'min:1'],
+            'date_field' => ['nullable', Rule::in(['received_on', 'due_on'])],
+            'from' => ['nullable', 'date_format:Y-m-d'],
+            'to' => ['nullable', 'date_format:Y-m-d'],
         ]);
         $term = $filters['search'] ?? '';
         $view = $filters['view'] ?? 'all';
         $allOffices = $staff->role === StaffRole::SystemAdmin;
-        $officeId = $allOffices && isset($filters['office']) ? (int) $filters['office'] : null;
+        $officeId = isset($filters['office']) ? (int) $filters['office'] : null;
+        $type = isset($filters['type']) ? (int) $filters['type'] : null;
+        $section = isset($filters['section']) ? (int) $filters['section'] : null;
         $today = WorkingDays::today();
+        $stage = $filters['stage'] ?? null;
+        $assignee = isset($filters['assignee']) ? (int) $filters['assignee'] : null;
+        $dateField = $filters['date_field'] ?? 'received_on';
+        $from = $filters['from'] ?? null;
+        $to = $filters['to'] ?? null;
 
-        $results = $this->policy->visibleTo($staff)
-            ->with('holdingOffice:id,code,name')
+        // The System Admin picks an office to see its lists. Other staff pick the office that has the document.
+        $results = $this->queues->list($staff, $view, $officeId)
+            ->with(['holdingOffice:id,code,name', 'openTransfer.fromOffice:id,name', 'openTransfer.toOffice:id,name'])
             ->when($term !== '', fn (Builder $query) => $query->where(fn (Builder $fields) => $fields
                 ->whereLike('tracking_number', "%{$term}%")
                 ->orWhereLike('legacy_reference', "%{$term}%")
@@ -50,15 +65,35 @@ class DocumentRegisterController
                 ->orWhereLike('subject', "%{$term}%")
                 ->orWhereLike('lot_number', "%{$term}%")
                 ->orWhereLike('tax_declaration_number', "%{$term}%")))
-            ->when($officeId, fn (Builder $query) => $query->where('holding_office_id', $officeId))
-            ->when($view === 'mine', fn (Builder $query) => $query->where('assigned_to', $staff->id))
-            ->when($view === 'overdue', fn (Builder $query) => $query->whereNull('completed_at')->where('due_on', '<', $today))
+            ->when($officeId && ! $allOffices, fn (Builder $query) => $query->where('holding_office_id', $officeId))
+            ->when($type, fn (Builder $query) => $query->where('document_type_id', $type))
+            ->when($section !== null, fn (Builder $query) => $this->queues->inSection($query, $section))
+            ->when($stage, fn (Builder $query) => $query->where('work_stage', $stage))
+            ->when($assignee, fn (Builder $query) => $query->where('assigned_to', $assignee))
+            ->when($from, fn (Builder $query) => $query->where($dateField, '>=', $from))
+            ->when($to, fn (Builder $query) => $query->where($dateField, '<=', $to))
+            ->when($view === 'needs_action', fn (Builder $query) => $this->queues->mostPressingFirst($query, $staff))
             ->orderByDesc('created_at')->orderByDesc('id')->paginate(20)->withQueryString();
+        $visible = $this->policy->visibleTo($staff);
 
         return Inertia::render('documents/index', [
             'documents' => $results->through(fn (Document $document) => $this->summary($document, $today)),
-            'filters' => ['search' => $term, 'view' => $view, 'office' => $officeId],
-            'offices' => $allOffices ? Office::query()->orderBy('name')->get(['id', 'name', 'code']) : [],
+            'filters' => [
+                'search' => $term, 'view' => $view, 'office' => $officeId, 'type' => $type, 'section' => $section,
+                'stage' => $stage, 'assignee' => $assignee,
+                'date_field' => $dateField, 'from' => $from, 'to' => $to,
+            ],
+            'has_office' => $staff->office_id !== null,
+            'to_receive' => $staff->office_id === null ? 0 : $this->queues->list($staff, 'to_receive')->count(),
+            'status' => $request->session()->get('register_status'),
+            'stages' => Document::STAGES,
+            'types' => DB::table('document_types')->orderBy('name')->get(['id', 'name']),
+            'sections' => $staff->office?->sections()->active()->orderBy('name')->get(['id', 'name']) ?? [],
+            'assignees' => User::query()->whereIn('id', $visible->clone()->select('assigned_to'))
+                ->orderBy('name')->get(['id', 'name']),
+            'offices' => Office::query()
+                ->when(! $allOffices, fn (Builder $query) => $query->whereIn('id', $visible->clone()->select('holding_office_id')))
+                ->orderBy('name')->get(['id', 'name', 'code']),
         ]);
     }
 
@@ -89,7 +124,7 @@ class DocumentRegisterController
     {
         Gate::authorize('create', Document::class);
         $data = $request->validate([
-            'received_on' => $this->dateRules(),
+            'received_on' => DocumentRules::receivedOn(),
             'processing_category_id' => ['required', 'integer', 'min:1'],
         ]);
         $category = DB::table('processing_categories')->where('is_active', true)->where('id', $data['processing_category_id'])->first();
@@ -106,53 +141,41 @@ class DocumentRegisterController
         $data = $request->validate([
             'submission_key' => ['required', 'uuid'],
             'office_id' => ['nullable', 'integer', 'min:1'],
-            'received_on' => $this->dateRules(),
-            'origin' => ['required', Rule::in(['internal', 'incoming'])],
-            'sender' => ['required_if:origin,incoming', 'nullable', 'string', 'max:255'],
-            'subject' => ['required', 'string', 'max:255'],
-            'document_type_id' => ['required', 'integer', 'min:1'],
-            'processing_category_id' => ['required', 'integer', 'min:1'],
-            'priority' => ['required', Rule::in(['normal', 'urgent'])],
+            ...DocumentRules::details(),
             'section_id' => ['nullable', 'integer', 'min:1'],
             'assigned_to' => ['nullable', 'integer', 'min:1'],
-            'legacy_reference' => ['nullable', 'string', 'max:100'],
-            'lot_number' => ['nullable', 'string', 'max:100'],
-            'tax_declaration_number' => ['nullable', 'string', 'max:100'],
-            'property_location' => ['nullable', 'string', 'max:255'],
-            'remarks' => ['nullable', 'string', 'max:2000'],
         ]);
         $document = $register->execute($request->user(), $data);
 
         return to_route('documents.show', $document, 303);
     }
 
-    public function show(Document $document): Response
+    public function show(Request $request, Document $document): Response
     {
         $this->checkVisibility($document);
         $document->load(['holdingOffice:id,code,name', 'originOffice:id,code,name', 'section:id,name', 'assignee:id,name']);
         $type = DB::table('document_types')->where('id', $document->document_type_id)->value('name');
         $category = DB::table('processing_categories')->where('id', $document->processing_category_id)->value('name');
-        $events = DB::table('document_events')->join('users', 'document_events.actor_id', '=', 'users.id')
-            ->join('offices', 'document_events.office_id', '=', 'offices.id')
-            ->where('document_events.document_id', $document->id)
-            ->orderByDesc('occurred_at')->orderByDesc('document_events.id')
-            ->get(['document_events.id', 'action', 'occurred_at', 'users.name as actor', 'offices.name as office'])
-            ->map(fn (object $event) => [
-                ...((array) $event),
-                'occurred_at' => CarbonImmutable::parse($event->occurred_at, 'UTC')->toIso8601String(),
-            ]);
 
         return Inertia::render('documents/show', [
             'document' => [
                 ...$this->summary($document, WorkingDays::today()),
-                ...$document->only(['origin', 'sender', 'legacy_reference', 'lot_number', 'tax_declaration_number', 'property_location', 'remarks', 'original_due_on', 'work_stage']),
+                ...$document->only(['origin', 'sender', 'legacy_reference', 'lot_number', 'tax_declaration_number', 'property_location', 'remarks', 'original_due_on', 'work_stage', 'version']),
                 'origin_office' => $document->originOffice?->name,
                 'section' => $document->section?->name,
                 'assignee' => $document->assignee?->name,
                 'document_type' => $type,
                 'processing_category' => $category,
             ],
-            'events' => $events,
+            'events' => DocumentHistory::for($document),
+            'routing' => RoutingState::panel($request->user(), $document),
+            'assignees' => Gate::allows('assign', $document)
+                ? AssignDocument::choices($document)->orderBy('name')->get(['id', 'name'])
+                : [],
+            'can' => [
+                'correct' => Gate::allows('correct', $document),
+                'adjust_due_date' => Gate::allows('adjustDueDate', $document),
+            ],
         ]);
     }
 
@@ -182,16 +205,12 @@ class DocumentRegisterController
         abort_unless(Gate::allows('view', $document), 404);
     }
 
-    private function dateRules(): array
-    {
-        return ['required', 'date_format:Y-m-d', 'before_or_equal:'.WorkingDays::today()];
-    }
-
     private function summary(Document $document, string $today): array
     {
         return [
             ...$document->only(['id', 'tracking_number', 'subject', 'priority', 'custody_status', 'received_on', 'due_on']),
             'holding_office' => $document->holdingOffice?->name,
+            'awaiting_office' => $document->openTransfer?->awaitingOffice()?->name,
             'overdue' => $document->completed_at === null && $document->due_on < $today,
         ];
     }

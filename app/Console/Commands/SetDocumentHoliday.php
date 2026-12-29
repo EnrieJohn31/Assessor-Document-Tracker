@@ -2,8 +2,8 @@
 
 namespace App\Console\Commands;
 
+use App\Modules\Documents\RegisterSettings;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 
 class SetDocumentHoliday extends Command
@@ -12,7 +12,7 @@ class SetDocumentHoliday extends Command
 
     protected $description = 'Add or update an approved non-working day for future deadline calculations';
 
-    public function handle(): int
+    public function handle(RegisterSettings $settings): int
     {
         $validator = Validator::make([
             'date' => $this->argument('date'),
@@ -26,7 +26,7 @@ class SetDocumentHoliday extends Command
         }
 
         $data = $validator->validated();
-        DB::table('holidays')->upsert([$data], ['date'], ['name']);
+        $settings->writeHoliday(null, $data['date'], $data['name']);
         $this->info("Saved {$data['date']} for future deadline calculations.");
 
         return self::SUCCESS;
